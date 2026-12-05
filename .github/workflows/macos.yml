@@ -1,0 +1,38 @@
+name: macOS installer
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Check source
+        run: |
+          for script in build.sh plugin/install.sh plugin/check.sh; do bash -n "$script"; done
+          node --check plugin/probe.mjs
+          node --check plugin/rea-static.mjs
+      - name: Build and verify universal installer
+        run: ./build.sh
+      - name: Publish tagged release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(cat VERSION)"
+          test "$GITHUB_REF_NAME" = "v$version"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists for $GITHUB_REF_NAME"
+            exit 0
+          fi
+          name="Craft-REA-$version-macOS-universal.dmg"
+          gh release create "$GITHUB_REF_NAME" "dist/$name" "dist/$name.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
