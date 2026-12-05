@@ -33,7 +33,7 @@ plist="$contents/Info.plist"
 /usr/bin/plutil -insert LSMinimumSystemVersion -string '14.0' "$plist"
 /usr/bin/codesign --force --sign - "$app"
 /usr/bin/codesign --verify --deep --strict "$app"
-/usr/bin/lipo -verify_arch arm64 x86_64 "$contents/MacOS/CraftREAInstaller"
+/usr/bin/lipo "$contents/MacOS/CraftREAInstaller" -verify_arch arm64 x86_64
 
 name="Craft-REA-$release-macOS-universal.dmg"
 /usr/bin/hdiutil create -ov -format UDZO -volname 'Craft REA 安装包' -srcfolder "$layout" "$out/$name"
